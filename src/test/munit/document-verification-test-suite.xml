@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+	<munit:config name="document-verification-test-suite.xml" />
+
+	<munit:before-test name="before-test-mock-move" doc:id="doc-ver-before-test">
+		<munit-tools:mock-when processor="file:move" doc:name="Mock file:move to protect filesystem" />
+		<munit-tools:mock-when processor="file:copy" doc:name="Mock file:copy to protect filesystem" />
+	</munit:before-test>
+
+	<!-- Test 1: APP-1001 All Valid Documents -->
+	<munit:test name="app-1001-all-valid-documents-test" doc:id="test-app-1001" description="APP-1001: All valid documents result in overall verification passed">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1001", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1001')]" message="applicationId should be APP-1001" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(true)]" message="overallVerificationPassed should be true" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_VERIFIED')]" message="verificationStatus should be DOCUMENTS_VERIFIED" />
+			<munit-tools:assert-that expression="#[sizeOf(payload.verifiedDocuments)]" is="#[MunitTools::equalTo(5)]" message="verifiedDocuments count should be 5" />
+			<munit-tools:assert-that expression="#[isEmpty(payload.missingDocuments)]" is="#[MunitTools::equalTo(true)]" message="missingDocuments should be empty" />
+			<munit-tools:assert-that expression="#[isEmpty(payload.invalidDocuments)]" is="#[MunitTools::equalTo(true)]" message="invalidDocuments should be empty" />
+			<munit-tools:assert-that expression="#[isEmpty(payload.reasonCodes)]" is="#[MunitTools::equalTo(true)]" message="reasonCodes should be empty" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 2: APP-1002 Missing Required Document -->
+	<munit:test name="app-1002-missing-required-document-test" doc:id="test-app-1002" description="APP-1002: Missing required address proof results in verification failure">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1002", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1002')]" message="applicationId should be APP-1002" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(false)]" message="overallVerificationPassed should be false" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_INCOMPLETE')]" message="verificationStatus should be DOCUMENTS_INCOMPLETE" />
+			<munit-tools:assert-that expression="#[payload.missingDocuments contains 'ADDRESS_PROOF']" is="#[MunitTools::equalTo(true)]" message="missingDocuments should contain ADDRESS_PROOF" />
+			<munit-tools:assert-that expression="#[payload.reasonCodes contains 'MISSING_REQUIRED_DOCUMENT']" is="#[MunitTools::equalTo(true)]" message="reasonCodes should contain MISSING_REQUIRED_DOCUMENT" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 3: APP-1003 Unsupported File Format -->
+	<munit:test name="app-1003-unsupported-format-test" doc:id="test-app-1003" description="APP-1003: Unsupported file format (.exe) flagged as invalid">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1003", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1003')]" message="applicationId should be APP-1003" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(false)]" message="overallVerificationPassed should be false" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_INCOMPLETE')]" message="verificationStatus should be DOCUMENTS_INCOMPLETE" />
+			<munit-tools:assert-that expression="#[payload.reasonCodes contains 'UNSUPPORTED_TYPE']" is="#[MunitTools::equalTo(true)]" message="reasonCodes should contain UNSUPPORTED_TYPE" />
+			<munit-tools:assert-that expression="#[sizeOf(payload.invalidDocuments filter ((d) -> d.reasonCode == 'UNSUPPORTED_TYPE')) &gt; 0]" is="#[MunitTools::equalTo(true)]" message="invalidDocuments should contain UNSUPPORTED_TYPE" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 4: APP-1004 Oversized Document -->
+	<munit:test name="app-1004-oversized-document-test" doc:id="test-app-1004" description="APP-1004: Oversized document exceeding 5MB product rule limit flagged">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1004", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1004')]" message="applicationId should be APP-1004" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(false)]" message="overallVerificationPassed should be false" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_INCOMPLETE')]" message="verificationStatus should be DOCUMENTS_INCOMPLETE" />
+			<munit-tools:assert-that expression="#[payload.reasonCodes contains 'FILE_TOO_LARGE']" is="#[MunitTools::equalTo(true)]" message="reasonCodes should contain FILE_TOO_LARGE" />
+			<munit-tools:assert-that expression="#[sizeOf(payload.invalidDocuments filter ((d) -> d.reasonCode == 'FILE_TOO_LARGE')) &gt; 0]" is="#[MunitTools::equalTo(true)]" message="invalidDocuments should contain FILE_TOO_LARGE" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 5: APP-1005 Zero-Byte Empty Document -->
+	<munit:test name="app-1005-zero-byte-document-test" doc:id="test-app-1005" description="APP-1005: Zero-byte file flagged as ZERO_LENGTH">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1005", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1005')]" message="applicationId should be APP-1005" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(false)]" message="overallVerificationPassed should be false" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_INCOMPLETE')]" message="verificationStatus should be DOCUMENTS_INCOMPLETE" />
+			<munit-tools:assert-that expression="#[payload.reasonCodes contains 'ZERO_LENGTH']" is="#[MunitTools::equalTo(true)]" message="reasonCodes should contain ZERO_LENGTH" />
+			<munit-tools:assert-that expression="#[sizeOf(payload.invalidDocuments filter ((d) -> d.reasonCode == 'ZERO_LENGTH')) &gt; 0]" is="#[MunitTools::equalTo(true)]" message="invalidDocuments should contain ZERO_LENGTH" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 6: APP-1006 Invalid PDF Signature -->
+	<munit:test name="app-1006-invalid-signature-test" doc:id="test-app-1006" description="APP-1006: Text file with .pdf extension fails magic bytes signature check">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1006", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1006')]" message="applicationId should be APP-1006" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(false)]" message="overallVerificationPassed should be false" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_INCOMPLETE')]" message="verificationStatus should be DOCUMENTS_INCOMPLETE" />
+			<munit-tools:assert-that expression="#[payload.reasonCodes contains 'INVALID_SIGNATURE']" is="#[MunitTools::equalTo(true)]" message="reasonCodes should contain INVALID_SIGNATURE" />
+			<munit-tools:assert-that expression="#[sizeOf(payload.invalidDocuments filter ((d) -> d.reasonCode == 'INVALID_SIGNATURE')) &gt; 0]" is="#[MunitTools::equalTo(true)]" message="invalidDocuments should contain INVALID_SIGNATURE" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 7: APP-1007 Valid Documents -->
+	<munit:test name="app-1007-valid-documents-test" doc:id="test-app-1007" description="APP-1007: Valid documents with source folder verification">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1007", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1007')]" message="applicationId should be APP-1007" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(true)]" message="overallVerificationPassed should be true" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_VERIFIED')]" message="verificationStatus should be DOCUMENTS_VERIFIED" />
+			<munit-tools:assert-that expression="#[sizeOf(payload.verifiedDocuments) &gt; 0]" is="#[MunitTools::equalTo(true)]" message="verifiedDocuments should not be empty" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 8: APP-1008 Duplicate Document / SHA-256 Collision -->
+	<munit:test name="app-1008-duplicate-document-test" doc:id="test-app-1008" description="APP-1008: Two identical files flagged with DUPLICATE_DOCUMENT">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1008", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1008')]" message="applicationId should be APP-1008" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(false)]" message="overallVerificationPassed should be false" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_INCOMPLETE')]" message="verificationStatus should be DOCUMENTS_INCOMPLETE" />
+			<munit-tools:assert-that expression="#[payload.reasonCodes contains 'DUPLICATE_DOCUMENT']" is="#[MunitTools::equalTo(true)]" message="reasonCodes should contain DUPLICATE_DOCUMENT" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 9: APP-1010 Multiple Document Validation Failures -->
+	<munit:test name="app-1010-multiple-validation-failures-test" doc:id="test-app-1010" description="APP-1010: Multiple document failures detected and categorized">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1010", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1010')]" message="applicationId should be APP-1010" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(false)]" message="overallVerificationPassed should be false" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_INCOMPLETE')]" message="verificationStatus should be DOCUMENTS_INCOMPLETE" />
+			<munit-tools:assert-that expression="#[sizeOf(payload.invalidDocuments) &gt; 1]" is="#[MunitTools::equalTo(true)]" message="invalidDocuments count should be greater than 1" />
+			<munit-tools:assert-that expression="#[payload.reasonCodes contains 'ZERO_LENGTH']" is="#[MunitTools::equalTo(true)]" message="reasonCodes should contain ZERO_LENGTH" />
+			<munit-tools:assert-that expression="#[payload.reasonCodes contains 'INVALID_SIGNATURE']" is="#[MunitTools::equalTo(true)]" message="reasonCodes should contain INVALID_SIGNATURE" />
+		</munit:validation>
+	</munit:test>
+
+</mule>

@@ -1,0 +1,77 @@
+#%RAML 1.0 DataType
+type: object
+description: Loan application document verification request
+properties:
+  applicationId:
+    type: string
+    required: true
+    description: Unique identifier of the loan application
+    example: "APP-1001"
+  requestId:
+    type: string
+    required: false
+    description: Optional client tracking request ID
+    example: "REQ-1001-001"
+  productCode:
+    type: string
+    required: false
+    description: Product code to apply checklist rules against
+    example: "HOME-LOAN-STD"
+  product:
+    type: object
+    required: false
+    properties:
+      productCode:
+        type: string
+        required: false
+        example: "HOME-LOAN-STD"
+      requestedAmount:
+        type: number
+        required: false
+      currency:
+        type: string
+        required: false
+      tenureMonths:
+        type: integer
+        required: false
+  applicant:
+    type: object
+    required: false
+    properties:
+      firstName:
+        type: string
+        required: false
+      lastName:
+        type: string
+        required: false
+      email:
+        type: string
+        required: false
+      employmentType:
+        type: string
+        required: false
+  documentManifest:
+    type: object
+    required: false
+    properties:
+      stagingFolder:
+        type: string
+        required: false
+      documentCount:
+        type: integer
+        required: false
+      documents:
+        type: array
+        items:
+          type: object
+          properties:
+            docType:
+              type: string
+              required: true
+            fileName:
+              type: string
+              required: true
+            sha256:
+              type: string
+              required: false
+

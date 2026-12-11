@@ -1,0 +1,32 @@
+{
+  "applicationId": "APP-1001",
+  "overallVerificationPassed": true,
+  "verificationStatus": "DOCUMENTS_VERIFIED",
+  "verifiedDocuments": [
+    {
+      "documentType": "ADDRESS_PROOF",
+      "fileName": "address.pdf"
+    },
+    {
+      "documentType": "BANK_STATEMENT",
+      "fileName": "bank_statement.pdf"
+    },
+    {
+      "documentType": "IDENTITY_PROOF",
+      "fileName": "identity.pdf"
+    },
+    {
+      "documentType": "PAYSLIP",
+      "fileName": "payslip1.pdf"
+    },
+    {
+      "documentType": "PAYSLIP",
+      "fileName": "payslip2.pdf"
+    }
+  ],
+  "missingDocuments": [],
+  "invalidDocuments": [],
+  "reasonCodes": [],
+  "message": "All required documents have been verified successfully."
+}
+

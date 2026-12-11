@@ -1,0 +1,32 @@
+{
+  "applicationId": "APP-1002",
+  "overallVerificationPassed": false,
+  "verificationStatus": "DOCUMENTS_INCOMPLETE",
+  "verifiedDocuments": [
+    {
+      "documentType": "BANK_STATEMENT",
+      "fileName": "bank_statement.pdf"
+    },
+    {
+      "documentType": "IDENTITY_PROOF",
+      "fileName": "identity.pdf"
+    },
+    {
+      "documentType": "PAYSLIP",
+      "fileName": "payslip1.pdf"
+    },
+    {
+      "documentType": "PAYSLIP",
+      "fileName": "payslip2.pdf"
+    }
+  ],
+  "missingDocuments": [
+    "ADDRESS_PROOF"
+  ],
+  "invalidDocuments": [],
+  "reasonCodes": [
+    "MISSING_REQUIRED_DOCUMENT"
+  ],
+  "message": "Some required documents are missing or invalid."
+}
+

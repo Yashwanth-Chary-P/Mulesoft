@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+	<munit:config name="request-validation-test-suite.xml" />
+
+	<munit:before-test name="before-test-mock-file-move" doc:id="before-test-mock-move">
+		<munit-tools:mock-when processor="file:move" doc:name="Mock file:move to protect filesystem" />
+		<munit-tools:mock-when processor="file:copy" doc:name="Mock file:copy to protect filesystem" />
+	</munit:before-test>
+
+	<munit:test name="missing-application-id-returns-400-test" doc:id="req-val-test-1" description="Missing applicationId returns HTTP 400 error response">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.httpStatus]" is="#[MunitTools::equalTo(400)]" message="Expected HTTP status 400" />
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('ERROR')]" message="Status should be ERROR" />
+			<munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('INVALID_REQUEST')]" message="ErrorCode should be INVALID_REQUEST" />
+			<munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::equalTo('applicationId is required')]" message="Validation message mismatch" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="empty-application-id-returns-400-test" doc:id="req-val-test-2" description="Empty applicationId returns HTTP 400 error response">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.httpStatus]" is="#[MunitTools::equalTo(400)]" message="Expected HTTP status 400 for empty applicationId" />
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('ERROR')]" message="Status should be ERROR" />
+			<munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('INVALID_REQUEST')]" message="ErrorCode should be INVALID_REQUEST" />
+			<munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::equalTo('applicationId is required')]" message="Validation message mismatch" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="valid-application-id-enters-verification-path-test" doc:id="req-val-test-3" description="Valid applicationId is accepted and enters normal verification path">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-1001", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.applicationId]" is="#[MunitTools::equalTo('APP-1001')]" message="Expected applicationId to be set" />
+			<munit-tools:assert-that expression="#[vars.httpStatus]" is="#[MunitTools::equalTo(200)]" message="Expected HTTP status 200" />
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-1001')]" message="Expected response applicationId to match" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::notNullValue()]" message="Verification status should be produced" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="non-existent-application-folder-returns-404-test" doc:id="req-val-test-4" description="Non-existent application folder returns HTTP 404 with FOLDER_NOT_FOUND">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value='#[output application/json --- {"applicationId": "APP-9999", "productCode": "HOME-LOAN-STD"}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="verify-documents-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.httpStatus]" is="#[MunitTools::equalTo(404)]" message="Expected HTTP status 404" />
+			<munit-tools:assert-that expression="#[payload.applicationId]" is="#[MunitTools::equalTo('APP-9999')]" message="Expected applicationId APP-9999" />
+			<munit-tools:assert-that expression="#[payload.overallVerificationPassed]" is="#[MunitTools::equalTo(false)]" message="overallVerificationPassed should be false" />
+			<munit-tools:assert-that expression="#[payload.verificationStatus]" is="#[MunitTools::equalTo('DOCUMENTS_INCOMPLETE')]" message="Status should be DOCUMENTS_INCOMPLETE" />
+			<munit-tools:assert-that expression="#[payload.reasonCodes contains 'FOLDER_NOT_FOUND']" is="#[MunitTools::equalTo(true)]" message="reasonCodes should contain FOLDER_NOT_FOUND" />
+		</munit:validation>
+	</munit:test>
+
+</mule>
+

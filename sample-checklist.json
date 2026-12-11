@@ -1,0 +1,68 @@
+{
+  "HOME-LOAN-STD": {
+    "IDENTITY_PROOF": {
+      "min": 1,
+      "max": 1,
+      "maxSizeMB": 5,
+      "extensions": [
+        "pdf",
+        "jpg",
+        "jpeg"
+      ]
+    },
+    "ADDRESS_PROOF": {
+      "min": 1,
+      "max": 1,
+      "maxSizeMB": 5,
+      "extensions": [
+        "pdf",
+        "jpg",
+        "jpeg"
+      ]
+    },
+    "PAYSLIP": {
+      "min": 2,
+      "max": 6,
+      "maxSizeMB": 5,
+      "extensions": [
+        "pdf"
+      ]
+    },
+    "BANK_STATEMENT": {
+      "min": 1,
+      "max": 3,
+      "maxSizeMB": 20,
+      "extensions": [
+        "pdf"
+      ]
+    },
+    "PROPERTY_PAPERS": {
+      "min": 0,
+      "max": 5,
+      "maxSizeMB": 20,
+      "extensions": [
+        "pdf"
+      ]
+    }
+  },
+  "PERSONAL-LOAN": {
+    "IDENTITY_PROOF": {
+      "min": 1,
+      "max": 1,
+      "maxSizeMB": 5,
+      "extensions": [
+        "pdf",
+        "jpg",
+        "jpeg"
+      ]
+    },
+    "PAYSLIP": {
+      "min": 1,
+      "max": 3,
+      "maxSizeMB": 5,
+      "extensions": [
+        "pdf"
+      ]
+    }
+  }
+}

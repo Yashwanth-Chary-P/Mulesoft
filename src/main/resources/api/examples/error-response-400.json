@@ -1,0 +1,6 @@
+{
+  "status": "ERROR",
+  "errorCode": "INVALID_REQUEST",
+  "message": "applicationId is required"
+}
+

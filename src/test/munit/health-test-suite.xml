@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+	<munit:config name="health-test-suite.xml" />
+
+	<munit:test name="health-flow-returns-200-and-valid-status-test" doc:id="health-test-1" description="Verify health endpoint returns status UP and service name">
+		<munit:execution>
+			<flow-ref name="health-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('UP')]" message="Health status must be UP" />
+			<munit-tools:assert-that expression="#[payload.service]" is="#[MunitTools::equalTo('document-verification')]" message="Service name must be document-verification" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="health-flow-response-payload-structure-test" doc:id="health-test-2" description="Verify health response payload structure and non-null values">
+		<munit:execution>
+			<flow-ref name="health-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::notNullValue()]" message="Payload should not be null" />
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('UP')]" message="Expected status UP" />
+		</munit:validation>
+	</munit:test>
+
+</mule>
+

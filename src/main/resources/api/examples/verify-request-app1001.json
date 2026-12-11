@@ -1,0 +1,44 @@
+{
+  "applicationId": "APP-1001",
+  "requestId": "REQ-1001-001",
+  "productCode": "HOME-LOAN-STD",
+  "product": {
+    "productCode": "HOME-LOAN-STD",
+    "requestedAmount": 3500000,
+    "currency": "INR",
+    "tenureMonths": 180
+  },
+  "applicant": {
+    "firstName": "Rahul",
+    "lastName": "Sharma",
+    "email": "app-1001@example.com",
+    "employmentType": "SALARIED"
+  },
+  "documentManifest": {
+    "stagingFolder": "sample-documents/APP-1001",
+    "documentCount": 5,
+    "documents": [
+      {
+        "docType": "IDENTITY_PROOF",
+        "fileName": "identity.pdf"
+      },
+      {
+        "docType": "ADDRESS_PROOF",
+        "fileName": "address.pdf"
+      },
+      {
+        "docType": "PAYSLIP",
+        "fileName": "payslip1.pdf"
+      },
+      {
+        "docType": "PAYSLIP",
+        "fileName": "payslip2.pdf"
+      },
+      {
+        "docType": "BANK_STATEMENT",
+        "fileName": "bank_statement.pdf"
+      }
+    ]
+  }
+}
+

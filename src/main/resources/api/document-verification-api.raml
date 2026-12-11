@@ -1,0 +1,76 @@
+#%RAML 1.0
+title: Document Verification API
+version: v1
+mediaType: application/json
+description: MuleSoft API service for evaluating and verifying submitted loan application document packages against product checklist rules.
+
+types:
+  VerificationRequest: !include datatypes/verification-request.raml
+  VerificationResponse: !include datatypes/verification-response.raml
+  ErrorResponse: !include datatypes/error-response.raml
+
+/health:
+  get:
+    displayName: Health Check
+    description: Returns the operational status of the Document Verification service.
+    responses:
+      200:
+        body:
+          application/json:
+            example:
+              status: "UP"
+              service: "document-verification"
+
+/verify:
+  post:
+    displayName: Verify Documents
+    description: Evaluates physical documents against manifest declarations and checklist criteria.
+    body:
+      application/json:
+        type: VerificationRequest
+        example: !include examples/verify-request-app1001.json
+    responses:
+      200:
+        description: Verification evaluation completed successfully.
+        body:
+          application/json:
+            type: VerificationResponse
+            examples:
+              verified: !include examples/verify-response-success.json
+              incomplete: !include examples/verify-response-incomplete.json
+      400:
+        description: Bad Request - Missing required applicationId.
+        body:
+          application/json:
+            type: ErrorResponse
+            example: !include examples/error-response-400.json
+      404:
+        description: Not Found - Application staging folder not found.
+        body:
+          application/json:
+            type: VerificationResponse
+            example:
+              applicationId: "APP-9999"
+              overallVerificationPassed: false
+              verificationStatus: "DOCUMENTS_INCOMPLETE"
+              verifiedDocuments: []
+              missingDocuments:
+                - "IDENTITY_PROOF"
+                - "ADDRESS_PROOF"
+                - "PAYSLIP"
+                - "BANK_STATEMENT"
+              invalidDocuments: []
+              reasonCodes:
+                - "FOLDER_NOT_FOUND"
+                - "MISSING_REQUIRED_DOCUMENT"
+              message: "The staging folder for this application was not found."
+      500:
+        description: Internal Server Error.
+        body:
+          application/json:
+            type: ErrorResponse
+            example:
+              status: "ERROR"
+              errorCode: "INTERNAL_SERVER_ERROR"
+              message: "An unexpected error occurred during document verification."
+

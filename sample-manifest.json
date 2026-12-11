@@ -1,0 +1,482 @@
+{
+  "app1001": {
+    "applicationId": "APP-1001",
+    "requestId": "REQ-1001-001",
+    "applicant": {
+      "firstName": "Sample1",
+      "lastName": "Applicant",
+      "email": "app-1001@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1001",
+      "documentCount": 5,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "ADDRESS_PROOF",
+          "fileName": "address.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip2.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        }
+      ]
+    }
+  },
+  "app1002": {
+    "applicationId": "APP-1002",
+    "requestId": "REQ-1002-001",
+    "applicant": {
+      "firstName": "Sample2",
+      "lastName": "Applicant",
+      "email": "app-1002@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1002",
+      "documentCount": 4,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip2.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        }
+      ]
+    }
+  },
+  "app1003": {
+    "applicationId": "APP-1003",
+    "requestId": "REQ-1003-001",
+    "applicant": {
+      "firstName": "Sample3",
+      "lastName": "Applicant",
+      "email": "app-1003@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1003",
+      "documentCount": 6,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "ADDRESS_PROOF",
+          "fileName": "address.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip2.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        },
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "malicious.exe"
+        }
+      ]
+    }
+  },
+  "app1004": {
+    "applicationId": "APP-1004",
+    "requestId": "REQ-1004-001",
+    "applicant": {
+      "firstName": "Sample4",
+      "lastName": "Applicant",
+      "email": "app-1004@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1004",
+      "documentCount": 5,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "ADDRESS_PROOF",
+          "fileName": "address.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip2.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        }
+      ]
+    }
+  },
+  "app1005": {
+    "applicationId": "APP-1005",
+    "requestId": "REQ-1005-001",
+    "applicant": {
+      "firstName": "Sample5",
+      "lastName": "Applicant",
+      "email": "app-1005@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1005",
+      "documentCount": 5,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "ADDRESS_PROOF",
+          "fileName": "address.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip2.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        }
+      ]
+    }
+  },
+  "app1006": {
+    "applicationId": "APP-1006",
+    "requestId": "REQ-1006-001",
+    "applicant": {
+      "firstName": "Sample6",
+      "lastName": "Applicant",
+      "email": "app-1006@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1006",
+      "documentCount": 6,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "ADDRESS_PROOF",
+          "fileName": "address.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip2.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "fake_payslip.pdf"
+        }
+      ]
+    }
+  },
+  "app1007": {
+    "applicationId": "APP-1007",
+    "requestId": "REQ-1007-001",
+    "applicant": {
+      "firstName": "Sample7",
+      "lastName": "Applicant",
+      "email": "app-1007@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1007",
+      "documentCount": 5,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "ADDRESS_PROOF",
+          "fileName": "address.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip2.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        }
+      ]
+    }
+  },
+  "app1008": {
+    "applicationId": "APP-1008",
+    "requestId": "REQ-1008-001",
+    "applicant": {
+      "firstName": "Sample8",
+      "lastName": "Applicant",
+      "email": "app-1008@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1008",
+      "documentCount": 5,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "ADDRESS_PROOF",
+          "fileName": "address.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip2.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        }
+      ]
+    }
+  },
+  "app1009": {
+    "applicationId": "APP-1009",
+    "requestId": "REQ-1009-001",
+    "applicant": {
+      "firstName": "Sample9",
+      "lastName": "Applicant",
+      "email": "app-1009@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1009",
+      "documentCount": 10,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "ADDRESS_PROOF",
+          "fileName": "address.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip2.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip3.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip4.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip5.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip6.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip7.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        }
+      ]
+    }
+  },
+  "app1010": {
+    "applicationId": "APP-1010",
+    "requestId": "REQ-1010-001",
+    "applicant": {
+      "firstName": "Sample0",
+      "lastName": "Applicant",
+      "email": "app-1010@example.com",
+      "employmentType": "SALARIED"
+    },
+    "product": {
+      "productCode": "HOME-LOAN-STD",
+      "requestedAmount": 3500000,
+      "currency": "INR",
+      "tenureMonths": 180
+    },
+    "finances": {
+      "monthlyNetIncome": 85000,
+      "existingMonthlyObligations": 12000
+    },
+    "documentManifest": {
+      "stagingFolder": "sample-documents/APP-1010",
+      "documentCount": 4,
+      "documents": [
+        {
+          "docType": "IDENTITY_PROOF",
+          "fileName": "identity.pdf"
+        },
+        {
+          "docType": "ADDRESS_PROOF",
+          "fileName": "address.pdf"
+        },
+        {
+          "docType": "PAYSLIP",
+          "fileName": "payslip1.pdf"
+        },
+        {
+          "docType": "BANK_STATEMENT",
+          "fileName": "bank_statement.pdf"
+        }
+      ]
+    }
+  }
+}

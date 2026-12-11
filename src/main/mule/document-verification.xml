@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:file="http://www.mulesoft.org/schema/mule/file"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+    <!-- Application Properties Configuration -->
+    <configuration-properties file="application.properties"/>
+
+    <!-- HTTP Listener Configuration on port 8082 -->
+    <http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener Configuration">
+        <http:listener-connection host="0.0.0.0" port="${http.port}"/>
+    </http:listener-config>
+
+    <!-- File Connector Configuration -->
+    <file:config name="File_Config" doc:name="File Config">
+        <file:connection workingDir="${storage.workingDir}"/>
+    </file:config>
+
+    <!-- ================================================================= -->
+    <!-- Flow 1: health-flow                                               -->
+    <!-- GET http://localhost:8082/health                                  -->
+    <!-- ================================================================= -->
+    <flow name="health-flow" doc:name="health-flow">
+        <http:listener config-ref="HTTP_Listener_config" path="/health" allowedMethods="GET" doc:name="GET /health"/>
+        <ee:transform doc:name="Health Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "UP",
+    service: "document-verification"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+
+    <!-- ================================================================= -->
+    <!-- Flow 2: verify-documents-flow (Main Entry Point)                  -->
+    <!-- POST http://localhost:8082/verify                                 -->
+    <!-- ================================================================= -->
+    <flow name="verify-documents-flow" doc:name="verify-documents-flow">
+        <http:listener config-ref="HTTP_Listener_config" path="/verify" allowedMethods="POST" doc:name="POST /verify">
+            <http:response statusCode="#[vars.httpStatus default 200]"/>
+            <http:error-response statusCode="#[vars.httpStatus default 500]"/>
+        </http:listener>
+
+        <logger level="INFO" doc:name="Log Verification Request" 
+                message="#[output text/plain --- 'Received verification request for application: ' ++ ((payload.applicationId default 'UNKNOWN') as String)]"/>
+
+        <!-- Resolve storage from applicationId, not a client filesystem path. -->
+        <ee:transform doc:name="Extract Application Details">
+            <ee:variables>
+                <ee:set-variable variableName="applicationId"><![CDATA[%dw 2.0
+output application/java
+---
+payload.applicationId default ""]]></ee:set-variable>
+                <ee:set-variable variableName="productCode"><![CDATA[%dw 2.0
+output application/java
+---
+payload.product.productCode default payload.productCode default ""]]></ee:set-variable>
+                <ee:set-variable variableName="manifestDocs"><![CDATA[%dw 2.0
+output application/java
+var incomingManifest = payload.documentManifest default {}
+var incomingDocuments =
+    if (incomingManifest is Array)
+        incomingManifest
+    else if (incomingManifest.documents is Array)
+        incomingManifest.documents
+    else
+        payload.documents default null
+var sampleApplications = readUrl("classpath://sample-manifest.json", "application/json")
+var sampleApplicationList = sampleApplications pluck ((application, key) -> application)
+var sampleApplication =
+    (sampleApplicationList filter ((application) -> application.applicationId == payload.applicationId))[0] default {}
+---
+if (incomingDocuments != null)
+    incomingDocuments
+else
+    sampleApplication.documentManifest.documents default []]]></ee:set-variable>
+                <ee:set-variable variableName="stagingFolder"><![CDATA[%dw 2.0
+output application/java
+var configuredDir = p('storage.sourceDir') default "sample-documents"
+---
+(configuredDir ++ "/" ++ (payload.applicationId default "")) replace "\\" with "/"]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+
+        <!-- Validate Mandatory applicationId -->
+        <choice doc:name="Application ID Valid?">
+            <when expression="#[isEmpty(vars.applicationId)]">
+                <set-variable variableName="httpStatus" value="#[400]" doc:name="httpStatus = 400"/>
+                <ee:transform doc:name="Missing Application ID Response">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "ERROR",
+    errorCode: "INVALID_REQUEST",
+    message: "applicationId is required"
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </when>
+            <otherwise>
+                <!-- Flow 3: Load Product Checklist -->
+                <flow-ref name="load-checklist-flow" doc:name="Load Product Checklist"/>
+
+                <!-- Flow 4: Inspect Staged Files -->
+                <flow-ref name="inspect-files-flow" doc:name="Inspect and Validate Files"/>
+
+                <!-- Flow 5: Evaluate Documents -->
+                <flow-ref name="evaluate-documents-flow" doc:name="Evaluate Documents"/>
+
+                <!-- Flow 6: Move Files -->
+                <flow-ref name="move-files-flow" doc:name="Move Files"/>
+
+                <!-- Flow 7: Build Verification Response -->
+                <flow-ref name="build-response-flow" doc:name="Build Verification Response"/>
+
+                <logger level="INFO" doc:name="Log Verification Completed" 
+                        message="#[output text/plain --- 'Verification completed for ' ++ (vars.applicationId default '') ++ ' -> ' ++ ((payload.verificationStatus default vars.evaluation.verificationStatus default '') as String)]"/>
+            </otherwise>
+        </choice>
+    </flow>
+
+    <!-- ================================================================= -->
+    <!-- Flow 3: load-checklist-flow                                       -->
+    <!-- Read sample-checklist.json and select rules for productCode       -->
+    <!-- ================================================================= -->
+    <sub-flow name="load-checklist-flow" doc:name="load-checklist-flow">
+        <ee:transform doc:name="Load Rules from sample-checklist.json">
+            <ee:variables>
+                <ee:set-variable variableName="checklist"><![CDATA[%dw 2.0
+output application/java
+var allChecklists = readUrl("classpath://sample-checklist.json", "application/json")
+---
+allChecklists[vars.productCode] default {}]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <set-variable variableName="rules" value="#[vars.checklist default {}]" doc:name="Select product rules"/>
+        <choice doc:name="Checklist Found?">
+            <when expression="#[isEmpty(vars.rules)]">
+                <logger level="WARN" doc:name="Log Missing Checklist" 
+                        message="#[output text/plain --- 'No checklist found for productCode: ' ++ (vars.productCode default '')]"/>
+            </when>
+            <otherwise>
+                <logger level="INFO" doc:name="Log Checklist Found" 
+                        message="#[output text/plain --- 'Loaded checklist successfully for product: ' ++ (vars.productCode default '')]"/>
+            </otherwise>
+        </choice>
+    </sub-flow>
+
+    <!-- ================================================================= -->
+    <!-- Flow 4: inspect-files-flow                                        -->
+    <!-- Inspect every physical file in staging directory                  -->
+    <!-- ================================================================= -->
+    <sub-flow name="inspect-files-flow" doc:name="inspect-files-flow">
+        <set-variable variableName="stagingFolderFound" value="#[true]" doc:name="stagingFolderFound = true"/>
+        <set-variable variableName="stagedFiles" value="#[[]]" doc:name="stagedFiles = []"/>
+        <set-variable variableName="fileInfos" value="#[[]]" doc:name="fileInfos = []"/>
+
+        <try doc:name="Try List Staging Folder">
+            <file:list config-ref="File_Config" directoryPath="#[vars.stagingFolder]" doc:name="List Files in Staging"/>
+            <ee:transform doc:name="Extract Non-Directory Files">
+                <ee:variables>
+                    <ee:set-variable variableName="stagedFiles"><![CDATA[%dw 2.0
+output application/java
+---
+(payload default []) 
+    filter ((item) -> not (item.attributes.directory default false))
+    map ((item) -> {
+        fileName: item.attributes.fileName,
+        path: (item.attributes.path replace "\\" with "/"),
+                    sizeBytes: item.attributes.size default 0
+    })]]></ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+            <error-handler>
+                <on-error-continue type="FILE:ILLEGAL_PATH" doc:name="Folder Not Found" logException="false">
+                    <set-variable variableName="stagingFolderFound" value="#[false]" doc:name="stagingFolderFound = false"/>
+                    <set-variable variableName="stagedFiles" value="#[[]]" doc:name="stagedFiles = []"/>
+                    <logger level="WARN" doc:name="Log Staging Missing" 
+                            message="#[output text/plain --- 'Staging directory not accessible: ' ++ (vars.stagingFolder default '')]"/>
+                </on-error-continue>
+            </error-handler>
+        </try>
+
+        <!-- Inspect each file content and calculate hash/signature -->
+        <foreach collection="#[vars.stagedFiles]" doc:name="For Each Staged File">
+            <set-variable variableName="currentFile" value="#[payload]" doc:name="currentFile = payload"/>
+            <try doc:name="Try Read and Inspect File">
+                <file:read config-ref="File_Config" 
+                           path="#[vars.currentFile.path]" 
+                           outputMimeType="application/octet-stream" 
+                           doc:name="Read File Bytes"/>
+                <ee:transform doc:name="Inspect File Attributes and Signature">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+import * from dw::core::Binaries
+import * from dw::Crypto
+output application/java
+var rawBytes = payload as Binary
+var hex = lower(toHex(rawBytes))
+var name = vars.currentFile.fileName
+var parts = name splitBy "."
+var ext = if (sizeOf(parts) > 1) lower(parts[-1]) else ""
+var isPdf = (ext == "pdf") and (hex startsWith "25504446")
+var isJpg = (ext == "jpg" or ext == "jpeg") and (hex startsWith "ffd8ff")
+---
+{
+    fileName: name,
+    path: vars.currentFile.path,
+    sizeBytes: vars.currentFile.sizeBytes,
+    extension: ext,
+    readable: true,
+    isEmpty: (vars.currentFile.sizeBytes == 0),
+    sha256: lower(toHex(hashWith(rawBytes, "SHA-256"))),
+    signature: upper(toHex(rawBytes)),
+    magicBytesValid: (isPdf or isJpg)
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+                <error-handler>
+                    <on-error-continue doc:name="Read Failure" logException="true">
+                        <ee:transform doc:name="Set Unreadable File Result">
+                            <ee:message>
+                                <ee:set-payload><![CDATA[%dw 2.0
+output application/java
+var name = vars.currentFile.fileName
+var parts = name splitBy "."
+var ext = if (sizeOf(parts) > 1) lower(parts[-1]) else ""
+---
+{
+    fileName: name,
+    path: vars.currentFile.path,
+    sizeBytes: vars.currentFile.sizeBytes,
+    extension: ext,
+    readable: false,
+    isEmpty: false,
+    sha256: "",
+    magicBytesValid: false
+}]]></ee:set-payload>
+                            </ee:message>
+                        </ee:transform>
+                    </on-error-continue>
+                </error-handler>
+            </try>
+            <set-variable variableName="fileInfos" value="#[vars.fileInfos + payload]" doc:name="Append to fileInfos"/>
+        </foreach>
+    </sub-flow>
+
+    <!-- ================================================================= -->
+    <!-- Flow 5: evaluate-documents-flow                                   -->
+    <!-- Compare physical files, manifest, and checklist rules             -->
+    <!-- ================================================================= -->
+    <sub-flow name="evaluate-documents-flow" doc:name="evaluate-documents-flow">
+        <set-variable variableName="manifest" value="#[vars.manifestDocs default []]" doc:name="Set evaluator manifest"/>
+        <set-variable variableName="inspected" value="#[vars.fileInfos default []]" doc:name="Set evaluator inspected files"/>
+        <set-variable variableName="folderFound" value="#[vars.stagingFolderFound default false]" doc:name="Set evaluator folder state"/>
+        <ee:transform doc:name="Evaluate Documents with evaluate.dwl">
+            <ee:variables>
+                <ee:set-variable variableName="evaluation" resource="dwl/evaluate.dwl"/>
+            </ee:variables>
+        </ee:transform>
+    </sub-flow>
+
+    <!-- ================================================================= -->
+    <!-- Flow 6: move-files-flow                                           -->
+    <!-- Move verified files to verifiedDir, invalid to quarantineDir      -->
+    <!-- ================================================================= -->
+    <sub-flow name="move-files-flow" doc:name="move-files-flow">
+        <!-- Move Valid Files to Verified Folder -->
+        <foreach collection="#[vars.evaluation.verifiedDocsToMove default []]" doc:name="For Each Verified Doc">
+            <set-variable variableName="currentDoc" value="#[payload]" doc:name="currentDoc = payload"/>
+            <set-variable variableName="targetVerifiedDir" 
+                          value="#[(p('storage.verifiedDir') ++ '/' ++ vars.applicationId) replace '\\' with '/']" 
+                          doc:name="targetVerifiedDir"/>
+            <try doc:name="Try Move Verified">
+                <file:move config-ref="File_Config"
+                           sourcePath="#[vars.currentDoc.sourcePath]"
+                           targetPath="#[vars.targetVerifiedDir]"
+                           createParentDirectories="true"
+                           overwrite="true"
+                           doc:name="Move to Verified Dir"/>
+                <logger level="INFO" doc:name="Log Move Verified" 
+                        message="#[output text/plain --- 'Moved verified file ' ++ (vars.currentDoc.fileName default '') ++ ' to ' ++ (vars.targetVerifiedDir default '')]"/>
+                <error-handler>
+                    <on-error-propagate doc:name="Move Error" logException="true">
+                        <logger level="ERROR" doc:name="Log Move Verified Failed" 
+                                message="#[output text/plain --- 'Failed moving verified file: ' ++ (vars.currentDoc.fileName default '')]"/>
+                    </on-error-propagate>
+                </error-handler>
+            </try>
+        </foreach>
+
+        <!-- Move Invalid Files to Quarantine Folder -->
+        <foreach collection="#[vars.evaluation.invalidDocsToMove default []]" doc:name="For Each Invalid Doc">
+            <set-variable variableName="currentDoc" value="#[payload]" doc:name="currentDoc = payload"/>
+            <set-variable variableName="targetQuarantineDir" 
+                          value="#[(p('storage.quarantineDir') ++ '/' ++ vars.applicationId) replace '\\' with '/']" 
+                          doc:name="targetQuarantineDir"/>
+            <try doc:name="Try Move Quarantine">
+                <file:move config-ref="File_Config"
+                           sourcePath="#[vars.currentDoc.sourcePath]"
+                           targetPath="#[vars.targetQuarantineDir]"
+                           createParentDirectories="true"
+                           overwrite="true"
+                           doc:name="Move to Quarantine Dir"/>
+                <logger level="INFO" doc:name="Log Move Quarantined" 
+                        message="#[output text/plain --- 'Moved quarantined file ' ++ (vars.currentDoc.fileName default '') ++ ' to ' ++ (vars.targetQuarantineDir default '')]"/>
+                <error-handler>
+                    <on-error-propagate doc:name="Quarantine Move Error" logException="true">
+                        <logger level="ERROR" doc:name="Log Quarantine Move Failed" 
+                                message="#[output text/plain --- 'Failed moving quarantined file: ' ++ (vars.currentDoc.fileName default '')]"/>
+                    </on-error-propagate>
+                </error-handler>
+            </try>
+        </foreach>
+    </sub-flow>
+
+    <!-- ================================================================= -->
+    <!-- Flow 7: build-response-flow                                       -->
+    <!-- Generate final JSON response                                      -->
+    <!-- ================================================================= -->
+    <sub-flow name="build-response-flow" doc:name="build-response-flow">
+        <ee:transform doc:name="Generate Verification Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var eval = vars.evaluation default {}
+var passed =
+    isEmpty(eval.missingDocuments default []) and
+    isEmpty(eval.invalidDocuments default []) and
+    isEmpty(eval.reasonCodes default []) and
+    (sizeOf(eval.verifiedDocuments default []) > 0)
+---
+{
+    applicationId: eval.applicationId,
+    overallVerificationPassed: eval.overallVerificationPassed default passed,
+    verificationStatus: eval.verificationStatus,
+    verifiedDocuments: eval.verifiedDocuments,
+    missingDocuments: eval.missingDocuments,
+    invalidDocuments: eval.invalidDocuments,
+    reasonCodes: eval.reasonCodes,
+    message: eval.message
+}]]></ee:set-payload>
+            </ee:message>
+            <ee:variables>
+                <ee:set-variable variableName="httpStatus"><![CDATA[%dw 2.0
+output application/java
+---
+if (vars.evaluation.reasonCodes contains "FOLDER_NOT_FOUND") 404
+else 200]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+    </sub-flow>
+
+</mule>

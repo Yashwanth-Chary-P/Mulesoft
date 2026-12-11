@@ -1,0 +1,13 @@
+# HTTP Listener Configuration
+http.port=8082
+
+# Storage Configuration
+# Use ${user.dir} when running via Maven/MUnit from the project root,
+# or set to the absolute path of your local project folder in Anypoint Studio.
+storage.workingDir=${user.dir}
+storage.sourceDir=sample-documents
+storage.verifiedDir=data/loans/verified
+storage.quarantineDir=data/loans/quarantine
+
+# Maximum inspection byte threshold (reserved configuration property)
+verification.maxInspectBytes=52428800
